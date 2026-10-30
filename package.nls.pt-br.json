@@ -1,0 +1,19 @@
+{
+  "extension.description": "Notificações push instantâneas na conclusão de tarefas por agentes de IA via ntfy.",
+  "command.testNotification": "Agent Notify: Enviar notificação de teste",
+  "command.setTopic": "Agent Notify: Configurar Tópico ntfy",
+  "command.sendManualSummary": "Agent Notify: Enviar resumo da seleção atual",
+  "command.openDocumentation": "Agent Notify: Documentação e Guia de Uso",
+  "config.serverUrl.description": "URL base do servidor ntfy (padrão https://ntfy.sh público, ou sua instância auto-hospedada).",
+  "config.topic.description": "Nome do tópico no ntfy. Use um nome exclusivo para manter suas notificações privadas.",
+  "config.authToken.description": "Token Bearer de autenticação opcional para instâncias protegidas do ntfy.",
+  "config.defaultPriority.description": "Prioridade padrão das notificações.",
+  "config.enableTerminalWatcher.description": "Monitorar saída do terminal integrado para resumos de conclusão de tarefas.",
+  "config.enableFileWatcher.description": "Monitorar arquivos do workspace e transcrições de agentes da IDE para conclusões de tarefas.",
+  "config.fileWatchPatterns.description": "Padrões glob dos arquivos do workspace monitorados para resumos de entrega.",
+  "config.enableWebhookServer.description": "Executar servidor HTTP webhook local para scripts ou ferramentas CLI despacharem notificações via curl.",
+  "config.webhookPort.description": "Porta local para o servidor webhook (ex: POST http://127.0.0.1:45678/notify).",
+  "config.dedupWindowSeconds.description": "Janela em segundos para suprimir notificações duplicadas com conteúdo idêntico.",
+  "config.clickActionUrl.description": "URL ou deep-link opcional aberta ao tocar na notificação push no celular.",
+  "config.showStatusBarItem.description": "Exibir indicador na barra de status com o tópico e status atual."
+}

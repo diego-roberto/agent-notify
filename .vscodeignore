@@ -1,0 +1,14 @@
+.vscode/**
+.agents/**
+.clinerules
+.cursorrules
+src/**
+test/**
+dist/src/**
+dist/test/**
+dist/**/*.map
+tsconfig*.json
+*.vsix
+.gitignore
+DEVELOPMENT.md
+DISTRIBUTION.md

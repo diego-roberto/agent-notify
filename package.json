@@ -1,0 +1,168 @@
+{
+  "name": "agent-notify",
+  "displayName": "Agent Notify",
+  "description": "%extension.description%",
+  "version": "0.1.0",
+  "publisher": "diego-roberto",
+  "author": "Diego Roberto",
+  "license": "MIT",
+  "icon": "agent-notify.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/diego-roberto/agent-notify"
+  },
+  "bugs": {
+    "url": "https://github.com/diego-roberto/agent-notify/issues"
+  },
+  "homepage": "https://github.com/diego-roberto/agent-notify#readme",
+  "qna": "marketplace",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Programming Languages",
+    "Machine Learning"
+  ],
+  "keywords": [
+    "agent",
+    "notify",
+    "notifications",
+    "ntfy",
+    "antigravity",
+    "cursor",
+    "kiro",
+    "ai",
+    "push"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "l10n": "./l10n",
+  "contributes": {
+    "configuration": {
+      "title": "Agent Notify",
+      "properties": {
+        "agentNotify.serverUrl": {
+          "type": "string",
+          "default": "https://ntfy.sh",
+          "description": "%config.serverUrl.description%"
+        },
+        "agentNotify.topic": {
+          "type": "string",
+          "default": "",
+          "description": "%config.topic.description%"
+        },
+        "agentNotify.authToken": {
+          "type": "string",
+          "default": "",
+          "description": "%config.authToken.description%"
+        },
+        "agentNotify.defaultPriority": {
+          "type": "string",
+          "enum": [
+            "min",
+            "low",
+            "default",
+            "high",
+            "urgent"
+          ],
+          "default": "default",
+          "description": "%config.defaultPriority.description%"
+        },
+        "agentNotify.enableTerminalWatcher": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.enableTerminalWatcher.description%"
+        },
+        "agentNotify.enableFileWatcher": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.enableFileWatcher.description%"
+        },
+        "agentNotify.fileWatchPatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/*.md",
+            "**/*.log",
+            "**/.system_generated/logs/*.jsonl",
+            "**/delivery_summary*"
+          ],
+          "description": "%config.fileWatchPatterns.description%"
+        },
+        "agentNotify.enableWebhookServer": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.enableWebhookServer.description%"
+        },
+        "agentNotify.webhookPort": {
+          "type": "number",
+          "default": 45678,
+          "description": "%config.webhookPort.description%"
+        },
+        "agentNotify.dedupWindowSeconds": {
+          "type": "number",
+          "default": 30,
+          "description": "%config.dedupWindowSeconds.description%"
+        },
+        "agentNotify.clickActionUrl": {
+          "type": "string",
+          "default": "",
+          "description": "%config.clickActionUrl.description%"
+        },
+        "agentNotify.showStatusBarItem": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.showStatusBarItem.description%"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "agentNotify.testNotification",
+        "title": "%command.testNotification%"
+      },
+      {
+        "command": "agentNotify.setTopic",
+        "title": "%command.setTopic%"
+      },
+      {
+        "command": "agentNotify.sendManualSummary",
+        "title": "%command.sendManualSummary%"
+      },
+      {
+        "command": "agentNotify.openDocumentation",
+        "title": "%command.openDocumentation%"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "clean": "node -e \"const fs=require('fs'); fs.rmSync('dist', {recursive:true, force:true});\"",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "build": "esbuild ./src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node",
+    "package": "npm run clean && esbuild ./src/extension.ts --bundle --minify --outfile=dist/extension.js --external:vscode --format=cjs --platform=node",
+    "package:vsix": "npm run package && vsce package --no-git-tag-version",
+    "publish:vsce": "vsce publish",
+    "publish:ovsx": "ovsx publish",
+    "test": "tsc -p tsconfig.test.json && node --test dist/test/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^4.0.0",
+    "esbuild": "^0.21.5",
+    "ovsx": "^1.3.0",
+    "typescript": "^5.4.5"
+  }
+}

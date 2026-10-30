@@ -1,0 +1,19 @@
+{
+  "extension.description": "Instant push notifications for AI agent task completions via ntfy.",
+  "command.testNotification": "Agent Notify: Send test notification",
+  "command.setTopic": "Agent Notify: Configure ntfy Topic",
+  "command.sendManualSummary": "Agent Notify: Send summary of active selection",
+  "command.openDocumentation": "Agent Notify: Documentation & Usage Guide",
+  "config.serverUrl.description": "Base URL of the ntfy server (defaults to public https://ntfy.sh, or your self-hosted instance).",
+  "config.topic.description": "The ntfy topic name. Use a secret or unique topic to keep notifications private.",
+  "config.authToken.description": "Optional Bearer authentication token for protected ntfy instances.",
+  "config.defaultPriority.description": "Default notification priority.",
+  "config.enableTerminalWatcher.description": "Monitor integrated terminal output for task completion summaries.",
+  "config.enableFileWatcher.description": "Monitor workspace files and IDE agent transcripts for task completions.",
+  "config.fileWatchPatterns.description": "Glob patterns of workspace files to watch for agent delivery summaries.",
+  "config.enableWebhookServer.description": "Run a local lightweight HTTP webhook listener so CLI tools or agent scripts can dispatch notifications via curl.",
+  "config.webhookPort.description": "Local port for the webhook listener (e.g. POST http://127.0.0.1:45678/notify).",
+  "config.dedupWindowSeconds.description": "Window in seconds to suppress duplicate notifications with identical content.",
+  "config.clickActionUrl.description": "Optional URL or deep-link to open when tapping the push notification on your phone.",
+  "config.showStatusBarItem.description": "Show an indicator in the status bar with current topic and status."
+}
