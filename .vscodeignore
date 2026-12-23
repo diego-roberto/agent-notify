@@ -12,3 +12,7 @@ tsconfig*.json
 .gitignore
 DEVELOPMENT.md
 DISTRIBUTION.md
+docs/**
+icon.png
+.claude/**
+.env*

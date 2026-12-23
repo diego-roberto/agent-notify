@@ -1,5 +1,6 @@
 {
   "extension.description": "Notificações push instantâneas na conclusão de tarefas por agentes de IA via ntfy.",
+  "capabilities.untrustedWorkspaces.description": "Em workspaces não confiáveis, as configurações de servidor, tópico, token e monitoramento do workspace são ignoradas, para que um repositório não consiga redirecionar suas notificações.",
   "command.testNotification": "Agent Notify: Enviar notificação de teste",
   "command.setTopic": "Agent Notify: Configurar Tópico ntfy",
   "command.sendManualSummary": "Agent Notify: Enviar resumo da seleção atual",

@@ -2,7 +2,7 @@
   "Agent Notify: Configure Topic": "Agent Notify: Configurar Tópico",
   "Enter the ntfy topic for the test (e.g. my-private-agent-987)": "Informe o tópico do ntfy para o teste (ex: meu-agente-privado-987)",
   "Agent Notify: Integration Test": "Agent Notify: Teste de Integração",
-  "The ntfy channel is successfully connected to your development environment! Ready to receive delivery summaries (<delivery_summary>).": "O canal ntfy está conectado com sucesso ao seu ambiente de desenvolvimento!\n\nPronto para receber resumos de entrega (<delivery_summary>).",
+  "The ntfy channel is successfully connected to your development environment! Ready to receive task completion notifications.": "O canal ntfy está conectado com sucesso ao seu ambiente de desenvolvimento! Pronto para receber notificações de conclusão de tarefas.",
   "Agent Notify: Test notification sent successfully to \"{0}\"!": "Agent Notify: Notificação de teste enviada com sucesso para \"{0}\"!",
   "Agent Notify: Configure ntfy Topic": "Agent Notify: Configurar Tópico ntfy",
   "Type your ntfy topic name (use a private/secret name to prevent public access):": "Digite o nome do tópico ntfy (evite nomes comuns como \"test\" para manter suas notificações privadas):",
@@ -21,13 +21,14 @@
   "(not configured)": "(não configurado)",
   "Clear deduplication cache": "Limpar cache de desduplicação",
   "Allows immediately resending the same summary": "Permite reenviar imediatamente o mesmo resumo",
-  "View agent rules and protocol": "Ver regras e protocolo do agente",
-  "Displays <delivery_summary> instructions": "Exibe as instruções de <delivery_summary>",
+  "View documentation": "Ver documentação",
+  "Displays extension documentation and usage": "Exibe a documentação e o uso da extensão",
   "Agent Notify - Quick Management": "Agent Notify - Gerenciamento rápido",
   "Agent Notify: Deduplication cache cleared.": "Agent Notify: Cache de desduplicação limpo.",
   "Agent Notify: No topic configured. Would you like to set the topic now?": "Agent Notify: Nenhum tópico configurado. Deseja definir o tópico agora?",
   "Configure Topic": "Configurar Tópico",
   "Later": "Mais tarde",
   "Agent Notify - Failed to send push ({0}): {1}": "Agent Notify - Falha ao disparar ({0}): {1}",
-  "Agent Finished Task": "Agente Finalizou Demanda"
+  "Agent Finished Task": "Agente Finalizou Demanda",
+  "{0} ({1} parts)": "{0} ({1} partes)"
 }

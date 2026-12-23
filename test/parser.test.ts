@@ -152,5 +152,24 @@ Status: Sucesso
     assert.strictEqual(payload.title, 'Correcao de Watcher');
     assert.ok(payload.message.includes('Apenas o resumo estructurado'));
   });
-});
 
+  it('recognizes statuses without accents and with brackets', () => {
+    const priorityOf = (status: string) => parseSummaryContent(`Title: X\nStatus: ${status}\n- item`).priority;
+    assert.strictEqual(priorityOf('Requer Atencao'), 'high');
+    assert.strictEqual(priorityOf('[Requer Atenção]'), 'high');
+    assert.strictEqual(priorityOf('[Blocked]'), 'urgent');
+    assert.strictEqual(priorityOf('Falhou'), 'urgent');
+    assert.strictEqual(priorityOf('Sucesso'), 'default');
+  });
+
+  it('does not raise the priority of a success because of the body text', () => {
+    const payload = parseSummaryContent('Title: X\nStatus: Sucesso\n- Nada mais requer atenção');
+    assert.strictEqual(payload.priority, 'default');
+    assert.ok(payload.tags?.includes('white_check_mark'));
+  });
+
+  it('leaves the title empty when there is none, so the sender can localize it', () => {
+    assert.strictEqual(parseSummaryContent('- so um item').title, undefined);
+    assert.strictEqual(extractChatTitle('- so um item'), undefined);
+  });
+});

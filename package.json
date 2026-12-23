@@ -18,7 +18,19 @@
   "qna": "marketplace",
   "capabilities": {
     "untrustedWorkspaces": {
-      "supported": true
+      "supported": "limited",
+      "description": "%capabilities.untrustedWorkspaces.description%",
+      "restrictedConfigurations": [
+        "agentNotify.serverUrl",
+        "agentNotify.topic",
+        "agentNotify.authToken",
+        "agentNotify.clickActionUrl",
+        "agentNotify.enableTerminalWatcher",
+        "agentNotify.enableFileWatcher",
+        "agentNotify.fileWatchPatterns",
+        "agentNotify.enableWebhookServer",
+        "agentNotify.webhookPort"
+      ]
     }
   },
   "engines": {
@@ -61,6 +73,7 @@
         },
         "agentNotify.authToken": {
           "type": "string",
+          "scope": "machine",
           "default": "",
           "description": "%config.authToken.description%"
         },
@@ -161,7 +174,7 @@
     "@types/node": "^20.14.0",
     "@types/vscode": "^1.85.0",
     "@vscode/vsce": "^4.0.0",
-    "esbuild": "^0.21.5",
+    "esbuild": "^0.28.2",
     "ovsx": "^1.3.0",
     "typescript": "^5.4.5"
   }

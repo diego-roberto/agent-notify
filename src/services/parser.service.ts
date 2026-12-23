@@ -9,13 +9,19 @@ export function stripAnsi(text: string): string {
   return text.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
 }
 
-export interface ParsedSummary {
-  title: string;
-  status: string | null;
-  message: string;
-  priority: NtfyPriority;
-  tags: string[];
-  rawContent: string;
+/**
+ * Classifies a status regardless of accents, case or brackets ("[Requer Atenção]", "requer atencao").
+ */
+function classifyStatus(status: string): 'blocked' | 'attention' | 'ok' {
+  const normalized = status
+    .normalize('NFD')
+    .replace(/[\p{M}\[\]*_`]/gu, '')
+    .trim()
+    .toLowerCase();
+
+  if (/^(bloquead|blocked|fail|falh|err)/.test(normalized)) return 'blocked';
+  if (/^(requer atencao|atencao|warning|needs attention|requires attention)/.test(normalized)) return 'attention';
+  return 'ok';
 }
 
 /**
@@ -53,7 +59,7 @@ export function parseDeliverySummary(rawText: string, defaultPriority: NtfyPrior
  */
 export function parseSummaryContent(content: string, defaultPriority: NtfyPriority = 'default'): NtfyPayload {
   const lines = content.split(/\r?\n/);
-  let title = 'Demanda Concluída';
+  let title: string | undefined; // When absent, the sender falls back to a localized title
   let detectedStatus: string | null = null;
   let explicitPriority: NtfyPriority | null = null;
   const explicitTags: string[] = [];
@@ -64,7 +70,7 @@ export function parseSummaryContent(content: string, defaultPriority: NtfyPriori
 
     // Check for title in line (Title: ... or Título: ...)
     const titleMatch = line.match(/^(?:Title|Título|Titulo):\s*(.+)$/i);
-    if (titleMatch && (i === 0 || !title || title === 'Demanda Concluída')) {
+    if (titleMatch && (i === 0 || !title)) {
       title = titleMatch[1].replace(/^[#\s]+/, '').trim();
       continue;
     }
@@ -76,9 +82,9 @@ export function parseSummaryContent(content: string, defaultPriority: NtfyPriori
     }
 
     // Check for Status line
-    const statusMatch = line.match(/^Status:\s*(.+)$/i);
+    const statusMatch = line.match(/^(?:[-*]\s+)?Status:\s*(.+)$/i);
     if (statusMatch) {
-      detectedStatus = statusMatch[1].replace(/[\[\]]/g, '').trim();
+      detectedStatus = statusMatch[1];
       bodyLines.push(line);
       continue;
     }
@@ -107,24 +113,18 @@ export function parseSummaryContent(content: string, defaultPriority: NtfyPriori
   let priority: NtfyPriority = explicitPriority || defaultPriority;
   const tags: string[] = explicitTags.length > 0 ? explicitTags : ['robot'];
 
-  const lowerContent = content.toLowerCase();
+  // Without a Status line, an explicit "requer atenção" in the text still raises the priority
+  const outcome =
+    detectedStatus !== null
+      ? classifyStatus(detectedStatus)
+      : content.toLowerCase().includes('requer atenção')
+        ? 'attention'
+        : 'ok';
 
-  if (
-    lowerContent.includes('status: bloqueado') ||
-    lowerContent.includes('status: [bloqueado]') ||
-    lowerContent.includes('status: blocked') ||
-    lowerContent.includes('status: failed') ||
-    lowerContent.includes('status: erro')
-  ) {
+  if (outcome === 'blocked') {
     priority = 'urgent';
     tags.unshift('rotating_light', 'warning');
-  } else if (
-    lowerContent.includes('status: requer atenção') ||
-    lowerContent.includes('status: [requer atenção]') ||
-    lowerContent.includes('status: atenção') ||
-    lowerContent.includes('status: warning') ||
-    lowerContent.includes('requer atenção')
-  ) {
+  } else if (outcome === 'attention') {
     if (priority !== 'urgent') {
       priority = 'high';
     }
@@ -206,9 +206,9 @@ export class StreamParser {
 }
 
 /**
- * Extracts a concise, human-readable title from markdown chat conclusion text.
+ * Extracts a concise, human-readable title from markdown chat conclusion text, if there is one.
  */
-export function extractChatTitle(content: string): string {
+export function extractChatTitle(content: string): string | undefined {
   const lines = content.trim().split(/\r?\n/);
   for (const line of lines) {
     const trimmed = line.trim();
@@ -236,7 +236,7 @@ export function extractChatTitle(content: string): string {
       return trimmed.slice(0, 57) + '...';
     }
   }
-  return 'Agente Concluiu a Tarefa';
+  return undefined;
 }
 
 /**

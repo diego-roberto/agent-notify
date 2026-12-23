@@ -1,5 +1,6 @@
 {
   "extension.description": "Instant push notifications for AI agent task completions via ntfy.",
+  "capabilities.untrustedWorkspaces.description": "In untrusted workspaces, the server, topic, token and monitoring settings of the workspace are ignored, so a repository cannot redirect your notifications.",
   "command.testNotification": "Agent Notify: Send test notification",
   "command.setTopic": "Agent Notify: Configure ntfy Topic",
   "command.sendManualSummary": "Agent Notify: Send summary of active selection",

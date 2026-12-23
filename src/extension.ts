@@ -61,7 +61,7 @@ export function activate(context: vscode.ExtensionContext) {
     if (input !== undefined) {
       await updateTopic(input);
       vscode.window.showInformationMessage(
-        vscode.l10n.t('Agent Notify: ntfy topic updated to "{0}"', input)
+        vscode.l10n.t('Agent Notify: ntfy topic updated to "{0}"', getConfig().topic)
       );
       statusBar?.update(getConfig());
     }
@@ -89,7 +89,7 @@ export function activate(context: vscode.ExtensionContext) {
     const sent = await sendNtfyNotification(payload, config, true);
     if (sent) {
       vscode.window.showInformationMessage(
-        vscode.l10n.t('Agent Notify: Summary "{0}" sent successfully!', payload.title || '')
+        vscode.l10n.t('Agent Notify: Summary "{0}" sent successfully!', payload.title || vscode.l10n.t('Agent Finished Task'))
       );
     }
   };
@@ -192,36 +192,34 @@ Status: Success
     logError('Erro ao inicializar status bar:', err);
   }
 
-  // 2. Watchers
-  initWatchers(context);
+  // 2. Watchers (recreated on every settings change, so they are disposed through a single entry)
+  context.subscriptions.push({ dispose: disposeWatchers });
+  initWatchers();
 
   // 3. React to settings changes dynamically
   const configSub = onConfigChange((newConfig) => {
     statusBar?.update(newConfig);
     disposeWatchers();
-    initWatchers(context);
+    initWatchers();
   });
   context.subscriptions.push(configSub);
 }
 
-function initWatchers(context: vscode.ExtensionContext): void {
+function initWatchers(): void {
   try {
     terminalWatcher = new TerminalWatcher();
-    context.subscriptions.push(terminalWatcher);
   } catch (err) {
     logWarn('Terminal watcher indisponivel:', err);
   }
 
   try {
     fileWatcher = new FileWatcher();
-    context.subscriptions.push(fileWatcher);
   } catch (err) {
     logError('Erro ao inicializar file watcher:', err);
   }
 
   try {
     webhookWatcher = new WebhookWatcher();
-    context.subscriptions.push(webhookWatcher);
   } catch (err) {
     logError('Erro ao inicializar webhook watcher:', err);
   }

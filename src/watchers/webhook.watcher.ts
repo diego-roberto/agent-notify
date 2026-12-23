@@ -3,6 +3,10 @@ import * as vscode from 'vscode';
 import { parseDeliverySummary, parseSummaryContent } from '../services/parser.service';
 import { sendNtfyNotification, NtfyPayload } from '../services/ntfy.service';
 import { getConfig } from '../config';
+import { logInfo, logWarn, logError } from '../services/logger.service';
+import { isLocalToolRequest } from '../utils/http.utils';
+
+const MAX_BODY_BYTES = 1024 * 1024;
 
 /**
  * Embedded local HTTP webhook server allowing external scripts, CLI agents,
@@ -24,29 +28,23 @@ export class WebhookWatcher implements vscode.Disposable {
 
     this.currentPort = config.webhookPort;
     this.server = http.createServer(async (req, res) => {
-      // Allow localhost CORS
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-
-      if (req.method === 'OPTIONS') {
-        res.writeHead(204);
-        res.end();
+      // Web pages must not be able to reach this server: no CORS headers, and browser requests are refused
+      if (!isLocalToolRequest(req.headers)) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Forbidden' }));
         return;
       }
 
       const urlPath = req.url?.split('?')[0] || '/';
 
       if (req.method === 'GET' && (urlPath === '/' || urlPath === '/health')) {
-        const activeConfig = getConfig();
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(
           JSON.stringify({
             status: 'ok',
             service: 'agent-notify',
-            serverUrl: activeConfig.serverUrl,
-            topicConfigured: Boolean(activeConfig.topic),
-            topic: activeConfig.topic || null
+            // The topic works as a password, so only report whether it is set
+            topicConfigured: Boolean(getConfig().topic)
           })
         );
         return;
@@ -57,12 +55,13 @@ export class WebhookWatcher implements vscode.Disposable {
         let totalBytes = 0;
         req.on('data', (chunk) => {
           const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-          chunks.push(buf);
           totalBytes += buf.length;
           // Protect against excessive request bodies
-          if (totalBytes > 1024 * 1024) {
+          if (totalBytes > MAX_BODY_BYTES) {
             req.destroy();
+            return;
           }
+          chunks.push(buf);
         });
 
         req.on('end', async () => {
@@ -75,18 +74,20 @@ export class WebhookWatcher implements vscode.Disposable {
             if (contentType.includes('application/json')) {
               try {
                 const json = JSON.parse(body);
-                if (json.delivery_summary || json.summary) {
-                  payload = parseDeliverySummary(
-                    json.delivery_summary || json.summary,
-                    activeConfig.defaultPriority
-                  );
-                } else if (json.message || json.text) {
+                const summary = json.delivery_summary || json.summary;
+                const message = json.message || json.text;
+                const clickUrl = json.clickUrl || json.url;
+                if (summary) {
+                  payload =
+                    parseDeliverySummary(String(summary), activeConfig.defaultPriority) ??
+                    parseSummaryContent(String(summary), activeConfig.defaultPriority);
+                } else if (message) {
                   payload = {
-                    title: json.title || 'Agente Finalizou Demanda',
-                    message: json.message || json.text,
+                    title: json.title ? String(json.title) : undefined,
+                    message: typeof message === 'string' ? message : JSON.stringify(message),
                     priority: json.priority || activeConfig.defaultPriority,
                     tags: Array.isArray(json.tags) ? json.tags : undefined,
-                    clickUrl: json.clickUrl || json.url
+                    clickUrl: clickUrl ? String(clickUrl) : undefined
                   };
                 }
               } catch {
@@ -106,6 +107,14 @@ export class WebhookWatcher implements vscode.Disposable {
             if (!payload) {
               res.writeHead(400, { 'Content-Type': 'application/json' });
               res.end(JSON.stringify({ error: 'Nenhum resumo ou mensagem identificada no corpo.' }));
+              return;
+            }
+
+            if (!activeConfig.topic) {
+              // Prompts for the topic in the IDE. Not awaited: the caller must not hang until someone answers
+              void sendNtfyNotification(payload, activeConfig);
+              res.writeHead(503, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ success: false, error: 'ntfy topic not configured' }));
               return;
             }
 
@@ -135,14 +144,14 @@ export class WebhookWatcher implements vscode.Disposable {
 
     this.server.on('error', (err: any) => {
       if (err.code === 'EADDRINUSE') {
-        console.warn(`[agent-notify] Webhook port ${this.currentPort} em uso. O servidor webhook não pôde iniciar.`);
+        logWarn(`Porta ${this.currentPort} em uso (provavelmente por outra janela da IDE). Webhook nao iniciado nesta janela.`);
       } else {
-        console.error('[agent-notify] Webhook server error:', err);
+        logError('Erro no servidor webhook:', err);
       }
     });
 
     this.server.listen(this.currentPort, '127.0.0.1', () => {
-      console.log(`[agent-notify] Webhook listener ativo em http://127.0.0.1:${this.currentPort}`);
+      logInfo(`Webhook ativo em http://127.0.0.1:${this.currentPort}/notify`);
     });
   }
 

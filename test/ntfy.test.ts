@@ -105,5 +105,21 @@ describe('Message Splitting by Paragraph Tests', () => {
       assert.ok(chunks.some(c => c.includes(p)));
     }
   });
-});
 
+  it('respects the ntfy limit in bytes, not characters', () => {
+    const chunks = splitMessageIntoParagraphChunks('日本語テスト。\n'.repeat(1500));
+    for (const chunk of chunks) {
+      assert.ok(Buffer.byteLength(chunk) <= 4096);
+    }
+  });
+
+  it('never splits an emoji in half when there is no natural break', () => {
+    const message = '🚀'.repeat(100);
+    const chunks = splitMessageIntoParagraphChunks(message, 50);
+    assert.ok(chunks.length > 1);
+    assert.strictEqual(chunks.join(''), message);
+    for (const chunk of chunks) {
+      assert.match(chunk, /^(?:🚀)+$/u);
+    }
+  });
+});

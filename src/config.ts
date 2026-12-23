@@ -61,32 +61,53 @@ export function normalizeServerAndTopic(rawServerUrl: string, rawTopic: string):
 }
 
 /**
+ * Reads a setting, falling back to the user-level value of the old `agentNtfy` section.
+ *
+ * `get()` returns the manifest default for unset settings, so `inspect()` is what tells whether the user
+ * set it. Legacy values from the workspace are ignored on purpose: that section is not in the manifest,
+ * so Workspace Trust would not stop an untrusted repository from redirecting notifications through it.
+ */
+function readSetting<T>(key: string, fallback: T): T {
+  const config = vscode.workspace.getConfiguration(CONFIG_SECTION);
+  const current = config.inspect<T>(key);
+  const isSet =
+    current?.globalValue !== undefined ||
+    current?.workspaceValue !== undefined ||
+    current?.workspaceFolderValue !== undefined;
+
+  if (!isSet) {
+    const legacyValue = vscode.workspace.getConfiguration(LEGACY_CONFIG_SECTION).inspect<T>(key)?.globalValue;
+    if (legacyValue !== undefined) {
+      return legacyValue;
+    }
+  }
+  return config.get<T>(key, fallback);
+}
+
+/**
  * Reads and normalizes the current configuration from VS Code / IDE settings.
  */
 export function getConfig(): AgentNtfyConfig {
-  const config = vscode.workspace.getConfiguration(CONFIG_SECTION);
-  const legacyConfig = vscode.workspace.getConfiguration(LEGACY_CONFIG_SECTION);
+  const { serverUrl, topic } = normalizeServerAndTopic(
+    readSetting('serverUrl', 'https://ntfy.sh'),
+    readSetting('topic', '')
+  );
 
-  const rawServerUrl = config.get<string>('serverUrl') || legacyConfig.get<string>('serverUrl', 'https://ntfy.sh');
-  const rawTopic = config.get<string>('topic') ?? legacyConfig.get<string>('topic', '');
-
-  const { serverUrl, topic } = normalizeServerAndTopic(rawServerUrl, rawTopic);
-
-  const authToken = (config.get<string>('authToken') ?? legacyConfig.get<string>('authToken', '')).trim();
-  const defaultPriority = config.get<NtfyPriority>('defaultPriority') ?? legacyConfig.get<NtfyPriority>('defaultPriority', 'default');
-  const enableTerminalWatcher = config.get<boolean>('enableTerminalWatcher') ?? legacyConfig.get<boolean>('enableTerminalWatcher', true);
-  const enableFileWatcher = config.get<boolean>('enableFileWatcher') ?? legacyConfig.get<boolean>('enableFileWatcher', true);
-  const fileWatchPatterns = config.get<string[]>('fileWatchPatterns') ?? legacyConfig.get<string[]>('fileWatchPatterns', [
+  const authToken = readSetting('authToken', '').trim();
+  const defaultPriority = readSetting<NtfyPriority>('defaultPriority', 'default');
+  const enableTerminalWatcher = readSetting('enableTerminalWatcher', true);
+  const enableFileWatcher = readSetting('enableFileWatcher', true);
+  const fileWatchPatterns = readSetting('fileWatchPatterns', [
     '**/*.md',
     '**/*.log',
     '**/.system_generated/logs/*.jsonl',
     '**/delivery_summary*'
   ]);
-  const enableWebhookServer = config.get<boolean>('enableWebhookServer') ?? legacyConfig.get<boolean>('enableWebhookServer', true);
-  const webhookPort = config.get<number>('webhookPort') ?? legacyConfig.get<number>('webhookPort', 45678);
-  const dedupWindowSeconds = config.get<number>('dedupWindowSeconds') ?? legacyConfig.get<number>('dedupWindowSeconds', 30);
-  const clickActionUrl = (config.get<string>('clickActionUrl') ?? legacyConfig.get<string>('clickActionUrl', '')).trim();
-  const showStatusBarItem = config.get<boolean>('showStatusBarItem') ?? legacyConfig.get<boolean>('showStatusBarItem', true);
+  const enableWebhookServer = readSetting('enableWebhookServer', true);
+  const webhookPort = readSetting('webhookPort', 45678);
+  const dedupWindowSeconds = readSetting('dedupWindowSeconds', 30);
+  const clickActionUrl = readSetting('clickActionUrl', '').trim();
+  const showStatusBarItem = readSetting('showStatusBarItem', true);
 
   return {
     serverUrl,

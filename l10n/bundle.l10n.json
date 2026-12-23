@@ -2,7 +2,7 @@
   "Agent Notify: Configure Topic": "Agent Notify: Configure Topic",
   "Enter the ntfy topic for the test (e.g. my-private-agent-987)": "Enter the ntfy topic for the test (e.g. my-private-agent-987)",
   "Agent Notify: Integration Test": "Agent Notify: Integration Test",
-  "The ntfy channel is successfully connected to your development environment! Ready to receive delivery summaries (<delivery_summary>).": "The ntfy channel is successfully connected to your development environment! Ready to receive delivery summaries (<delivery_summary>).",
+  "The ntfy channel is successfully connected to your development environment! Ready to receive task completion notifications.": "The ntfy channel is successfully connected to your development environment! Ready to receive task completion notifications.",
   "Agent Notify: Test notification sent successfully to \"{0}\"!": "Agent Notify: Test notification sent successfully to \"{0}\"!",
   "Agent Notify: Configure ntfy Topic": "Agent Notify: Configure ntfy Topic",
   "Type your ntfy topic name (use a private/secret name to prevent public access):": "Type your ntfy topic name (use a private/secret name to prevent public access):",
@@ -21,13 +21,14 @@
   "(not configured)": "(not configured)",
   "Clear deduplication cache": "Clear deduplication cache",
   "Allows immediately resending the same summary": "Allows immediately resending the same summary",
-  "View agent rules and protocol": "View agent rules and protocol",
-  "Displays <delivery_summary> instructions": "Displays <delivery_summary> instructions",
+  "View documentation": "View documentation",
+  "Displays extension documentation and usage": "Displays extension documentation and usage",
   "Agent Notify - Quick Management": "Agent Notify - Quick Management",
   "Agent Notify: Deduplication cache cleared.": "Agent Notify: Deduplication cache cleared.",
   "Agent Notify: No topic configured. Would you like to set the topic now?": "Agent Notify: No topic configured. Would you like to set the topic now?",
   "Configure Topic": "Configure Topic",
   "Later": "Later",
   "Agent Notify - Failed to send push ({0}): {1}": "Agent Notify - Failed to send push ({0}): {1}",
-  "Agent Finished Task": "Agent Finished Task"
+  "Agent Finished Task": "Agent Finished Task",
+  "{0} ({1} parts)": "{0} ({1} parts)"
 }

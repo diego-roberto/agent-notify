@@ -20,11 +20,54 @@ export function encodeHeaderValue(value: string): string {
 }
 
 /**
- * Maximum character length per push notification chunk.
- * ntfy allows up to 4096 bytes per message before converting to an attachment.
- * Keeping chunks around 3500 chars leaves ample headroom for multi-byte UTF-8 characters and headers.
+ * Normalizes a URL for the ntfy `Click` header. Unlike encodeURI, it does not re-encode
+ * escapes that are already there ("%20" must not become "%2520").
  */
-export const MAX_NOTIFICATION_CHUNK_LENGTH = 3500;
+export function encodeClickUrl(value: string): string {
+  const trimmed = value.trim();
+  try {
+    return new URL(trimmed).href;
+  } catch {
+    return encodeHeaderValue(trimmed);
+  }
+}
+
+/**
+ * Tells whether a request to the local webhook came from a local tool (curl, scripts, git hooks)
+ * rather than from a web page open in the user's browser.
+ *
+ * Binding to 127.0.0.1 is not enough: any site can make the browser call localhost. Browsers always
+ * send `Origin` on cross-origin POSTs, and checking `Host` stops DNS rebinding.
+ */
+export function isLocalToolRequest(headers: { host?: string; origin?: string }): boolean {
+  if (headers.origin !== undefined) {
+    return false;
+  }
+  const hostname = (headers.host || '').replace(/:\d+$/, '').toLowerCase();
+  return hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
+}
+
+/**
+ * Maximum size in UTF-8 bytes per push notification chunk.
+ * ntfy turns messages above 4096 bytes into an attachment, so the limit is on bytes, not characters.
+ */
+export const MAX_NOTIFICATION_CHUNK_BYTES = 3500;
+
+/**
+ * Returns how many UTF-16 units of `text` fit in `maxBytes`, never splitting a character in half.
+ */
+function prefixLengthWithinBytes(text: string, maxBytes: number): number {
+  let bytes = 0;
+  let length = 0;
+  for (const char of text) {
+    bytes += Buffer.byteLength(char);
+    if (bytes > maxBytes && length > 0) {
+      break;
+    }
+    length += char.length;
+  }
+  return length;
+}
 
 /**
  * Splits a long message into multiple chunks, breaking preferentially at paragraph boundaries (\n\n),
@@ -33,9 +76,9 @@ export const MAX_NOTIFICATION_CHUNK_LENGTH = 3500;
  */
 export function splitMessageIntoParagraphChunks(
   message: string,
-  maxChunkLength = MAX_NOTIFICATION_CHUNK_LENGTH
+  maxChunkBytes = MAX_NOTIFICATION_CHUNK_BYTES
 ): string[] {
-  if (!message || message.length <= maxChunkLength) {
+  if (!message || Buffer.byteLength(message) <= maxChunkBytes) {
     return [message || ''];
   }
 
@@ -43,13 +86,13 @@ export function splitMessageIntoParagraphChunks(
   let remaining = message.trim();
 
   while (remaining.length > 0) {
-    if (remaining.length <= maxChunkLength) {
+    if (Buffer.byteLength(remaining) <= maxChunkBytes) {
       chunks.push(remaining);
       break;
     }
 
-    const candidate = remaining.slice(0, maxChunkLength);
-    const minAcceptableSplit = Math.floor(maxChunkLength * 0.35);
+    const candidate = remaining.slice(0, prefixLengthWithinBytes(remaining, maxChunkBytes));
+    const minAcceptableSplit = Math.floor(candidate.length * 0.35);
     let splitIndex = -1;
 
     // 1. Try paragraph break (\n\n)
@@ -84,7 +127,7 @@ export function splitMessageIntoParagraphChunks(
 
     // 5. Fallback hard cut
     if (splitIndex === -1) {
-      splitIndex = maxChunkLength;
+      splitIndex = candidate.length;
     }
 
     const chunk = remaining.slice(0, splitIndex).trim();

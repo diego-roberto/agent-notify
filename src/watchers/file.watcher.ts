@@ -45,6 +45,9 @@ export class FileWatcher implements vscode.Disposable {
 
     // Also monitor when documents are saved in the editor
     const saveListener = vscode.workspace.onDidSaveTextDocument((doc) => {
+      if (!patterns.some((pattern) => vscode.languages.match({ pattern }, doc) > 0)) {
+        return;
+      }
       this.scanTextContent(doc.getText(), doc.fileName);
     });
     this.disposables.push(saveListener);
@@ -112,26 +115,38 @@ export class FileWatcher implements vscode.Disposable {
         // Initialize baseline step_index for all existing transcript files to prevent re-notifying history
         this.initializeTranscriptBaselines(brainDir);
 
-        // Recursive inotify watcher on brain directory
-        const watcher = fs.watch(brainDir, { recursive: true }, (eventType, filename) => {
-          if (!filename || (!filename.endsWith('.jsonl') || !filename.includes('transcript'))) {
-            return;
-          }
-          const fullPath = path.isAbsolute(filename) ? filename : path.join(brainDir, filename);
-          this.scheduleExternalFileScan(fullPath);
-        });
-        this.externalWatchers.push(watcher);
-
-        // Periodic safety poller every 2 seconds to guarantee detection even if inotify drops an event
+        // Periodic poller every 2 seconds: guarantees detection even if inotify drops an event or is unavailable
         const poller = setInterval(() => {
           this.checkActiveTranscripts(brainDir);
         }, 2000);
         this.pollerIntervals.push(poller);
+        this.watchBrainDir(brainDir);
 
         logInfo(`Monitor de transcricoes do Antigravity IDE ativo em ${brainDir}`);
       }
     } catch (err) {
       logWarn('Nao foi possivel iniciar watcher em Antigravity brainDir:', err);
+    }
+  }
+
+  /**
+   * Recursive inotify watcher on the brain directory. Failing here is not fatal, the poller still runs:
+   * older hosts (Node < 20) have no recursive watch on Linux, and the system may run out of inotify watches.
+   */
+  private watchBrainDir(brainDir: string): void {
+    try {
+      const watcher = fs.watch(brainDir, { recursive: true }, (_eventType, filename) => {
+        if (!filename || !filename.endsWith('.jsonl') || !filename.includes('transcript')) {
+          return;
+        }
+        const fullPath = path.isAbsolute(filename) ? filename : path.join(brainDir, filename);
+        this.scheduleExternalFileScan(fullPath);
+      });
+      // Without a listener, an 'error' event would crash the extension host
+      watcher.on('error', (err) => logWarn(`Watcher de ${brainDir} falhou, seguindo so com o poller:`, err));
+      this.externalWatchers.push(watcher);
+    } catch (err) {
+      logWarn(`fs.watch indisponivel em ${brainDir}, seguindo so com o poller:`, err);
     }
   }
 
@@ -263,7 +278,10 @@ export class FileWatcher implements vscode.Disposable {
 
       // Handle Antigravity JSONL transcripts with strict step index progression
       if (filePath.endsWith('.jsonl') || filePath.includes('transcript')) {
-        const lastSeenStep = this.lastSeenStepPerFile.get(filePath) ?? 0;
+        // When the full transcript shows up later, continue from the baseline of the compact one
+        const compactPath = filePath.replace(/transcript_full\.jsonl$/, 'transcript.jsonl');
+        const lastSeenStep =
+          this.lastSeenStepPerFile.get(filePath) ?? this.lastSeenStepPerFile.get(compactPath) ?? 0;
         let maxStepFound = lastSeenStep;
 
         const lines = text.trim().split(/\r?\n/);
@@ -308,7 +326,7 @@ export class FileWatcher implements vscode.Disposable {
           const latest = newCompletions[newCompletions.length - 1];
           const payload = formatChatResponseAsNotification(latest.content, config.defaultPriority);
           if (payload) {
-            logInfo(`Conclusao final do agente detectada no step ${latest.step} em ${filePath}: "${payload.title}"`);
+            logInfo(`Conclusao final do agente detectada no step ${latest.step} em ${filePath}: "${payload.title || ''}"`);
             await sendNtfyNotification(payload);
           }
         }
@@ -332,7 +350,7 @@ export class FileWatcher implements vscode.Disposable {
     const config = getConfig();
     const payload = parseDeliverySummary(text, config.defaultPriority);
     if (payload) {
-      logInfo(`Resumo interceptado em ${sourceName || 'documento'}: "${payload.title}"`);
+      logInfo(`Resumo interceptado em ${sourceName || 'documento'}: "${payload.title || ''}"`);
       await sendNtfyNotification(payload);
     }
   }

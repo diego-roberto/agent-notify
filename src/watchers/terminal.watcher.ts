@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { StreamParser } from '../services/parser.service';
 import { sendNtfyNotification } from '../services/ntfy.service';
 import { getConfig } from '../config';
+import { logInfo, logError } from '../services/logger.service';
 
 /**
  * Manages monitoring of integrated terminal outputs.
@@ -41,20 +42,17 @@ export class TerminalWatcher implements vscode.Disposable {
                 await sendNtfyNotification(payload);
               }
             } catch (err) {
-              console.error('[agent-notify] Erro ao processar dados do terminal:', err);
+              logError('Erro ao processar dados do terminal:', err);
             }
           }
         );
         this.disposables.push(terminalListener);
       } else {
-        console.log(
-          '[agent-notify] onDidWriteTerminalData não disponível neste runtime. Monitoramento de arquivo e webhook ativos.'
-        );
+        logInfo('Monitor de terminal indisponivel: esta IDE nao oferece onDidWriteTerminalData. Use o webhook.');
       }
     } catch {
-      console.log(
-        '[agent-notify] Proposed API terminalDataWriteEvent não habilitada. Monitoramento de arquivos e webhook ativos.'
-      );
+      // Proposed API: hosts that enforce the check throw here for every extension that is not allowlisted
+      logInfo('Monitor de terminal indisponivel: esta IDE nao libera a API terminalDataWriteEvent. Use o webhook.');
     }
 
     // Clean up parser memory when a terminal closes
