@@ -31,13 +31,15 @@ code --install-extension agent-notify-0.1.0.vsix
 2. Vá em **Settings > Access Tokens** e gere um **Personal Access Token (PAT)**.
 3. Crie ou reivindique o Namespace correspondente ao publisher:
    ```bash
-   npx ovsx create-namespace diego-roberto -p <SEU_TOKEN_OVSX>
+   # Lê o token sem exibi-lo nem gravá-lo no histórico do shell
+   read -rs OVSX_PAT && export OVSX_PAT
+   npx ovsx create-namespace diego-roberto
    ```
 4. Publique o pacote:
    ```bash
-   npx ovsx publish agent-notify-0.1.0.vsix -p <SEU_TOKEN_OVSX>
+   npx ovsx publish agent-notify-0.1.0.vsix
    # Ou via script npm:
-   npm run publish:ovsx -- -p <SEU_TOKEN_OVSX>
+   npm run publish:ovsx
    ```
 
 ---
@@ -50,9 +52,10 @@ code --install-extension agent-notify-0.1.0.vsix
 3. No **[Gerenciador do Visual Studio Marketplace](https://marketplace.visualstudio.com/manage)**, crie o publisher `diego-roberto`.
 4. Publique via linha de comando:
    ```bash
-   npx @vscode/vsce publish -p <SEU_AZURE_PAT>
+   read -rs VSCE_PAT && export VSCE_PAT
+   npx @vscode/vsce publish
    # Ou via script npm:
-   npm run publish:vsce -- -p <SEU_AZURE_PAT>
+   npm run publish:vsce
    ```
 
 ---
@@ -66,3 +69,4 @@ code --install-extension agent-notify-0.1.0.vsix
 - [x] Internacionalização NLS e runtime configurada para **PT-BR** e **EN-US**.
 - [x] Arquivos internos de build e documentação de dev excluídos do pacote `.vsix` via `.vscodeignore`.
 - [x] Testes unitários automatizados passando com 100% de sucesso (`npm test`).
+- [ ] Pacote regerado e conferido antes de cada publicação: `npm run package:vsix && npx vsce ls` não deve listar `docs/`, `src/` nem arquivos locais.

@@ -62,7 +62,7 @@ Para garantir que mensagens do histórico anterior não sejam re-notificadas ao 
 A função `formatChatResponseAsNotification` e o serviço push:
 1. Preservam 100% da mensagem original do agente (qualquer truncamento artificial foi removido).
 2. Se a resposta contiver um bloco explícito `<delivery_summary>`, ele é priorizado. Caso contrário, a mensagem nativa do chat é mantida na íntegra.
-3. Se a mensagem ultrapassar ~3.500 caracteres, a função `splitMessageIntoParagraphChunks` particiona o conteúdo prioritariamente no início de parágrafos (`\n\n`), linhas (`\n`) ou terminações de frase, jamais cortando palavras ao meio.
+3. Se a mensagem ultrapassar 3.500 bytes em UTF-8 (o ntfy converte em anexo o que passa de 4.096 bytes), a função `splitMessageIntoParagraphChunks` particiona o conteúdo prioritariamente no início de parágrafos (`\n\n`), linhas (`\n`) ou terminações de frase. Só há corte no meio de uma palavra quando não existe nenhum ponto de quebra, e nunca no meio de um caractere.
 4. As partes são despachadas sequencialmente como `Título (1/N)`, `Título (2/N)` com delay de 250ms, garantindo ordem exata no app móvel.
 
 ### 2.5 Lock Atômico de Entrega Multi-Janela (`O_CREAT | O_EXCL`)
@@ -70,11 +70,17 @@ Em ambientes com múltiplas janelas ou workspaces abertos simultaneamente na mes
 - Todas as instâncias da IDE monitoram o diretório global de transcrições do usuário.
 - Para prevenir condições de corrida em que duas janelas detectam o evento no mesmo milissegundo, a função `tryAcquireDeliveryLock` utiliza a flag atômica do kernel `wx` (`O_CREAT | O_EXCL`) no diretório `.agent_notify_locks/`.
 - Apenas uma única janela consegue criar o lock exclusivo; qualquer outra janela recebe `EEXIST` instantaneamente e suprime a duplicação sem disparar requisições HTTP adicionais.
+- Se nenhuma parte for entregue, o lock é liberado para que uma nova tentativa não seja tratada como duplicata. Locks antigos são removidos a cada envio.
 
 ### 2.6 Codificação RFC 2047 em Cabeçalhos HTTP (Emojis e Acentuação)
 - O padrão Fetch da WHATWG restringe valores de cabeçalhos ao tipo `ByteString` (caracteres <= 255).
 - A função `encodeHeaderValue` codifica qualquer cabeçalho com caracteres fora da faixa ASCII (`Title`, `Tags`, `Actions`) utilizando o formato MIME RFC 2047 Base64 (`=?UTF-8?B?...?=`).
 - O servidor do ntfy decodifica nativamente para UTF-8, garantindo integridade visual para emojis (🤖, 🚀, 💡, 🔔) e caracteres acentuados.
+
+### 2.7 Limites de Confiança
+- **Webhook:** escutar em `127.0.0.1` não basta, porque qualquer site aberto no navegador consegue chamar `localhost`. `isLocalToolRequest` recusa requisições com `Origin` (navegadores) ou com `Host` que não seja local (DNS rebinding). Não adicione cabeçalhos CORS nem devolva o tópico nas respostas.
+- **Workspace Trust:** as configurações que definem para onde e o que é enviado estão em `restrictedConfigurations` no `package.json`. Inclua ali qualquer configuração nova desse tipo.
+- **Seção legada `agentNtfy`:** só o valor de usuário é lido, porque o Workspace Trust não cobre configurações fora do manifesto.
 
 ---
 
@@ -98,10 +104,13 @@ agent-notify/
 │   └── ui/
 │       └── status.bar.ts        # Item interativo na barra de status da IDE
 ├── test/
+│   ├── helpers/vscode.mock.ts   # Substituto do módulo vscode para rodar fora da IDE
+│   ├── config.test.ts           # Configurações, Workspace Trust e traduções
 │   ├── ntfy.test.ts             # Testes de codificação RFC 2047 e quebra por parágrafos
-│   └── parser.test.ts           # Testes unitários automatizados (Node Test Runner)
+│   ├── parser.test.ts           # Testes do parser de resumos e de respostas do chat
+│   └── webhook.test.ts          # Servidor webhook de ponta a ponta, com ntfy simulado
 ├── docs/
-│   └── README_DOCS.md           # Documentação técnica e diagnóstico operacional
+│   └── README_DOCS.md           # Referência técnica dos módulos e fluxo de eventos
 ├── agent-notify.svg             # Ícone vetorial oficial
 ├── agent-notify.png             # Ícone oficial rasterizado em 256x256
 ├── package.nls.json             # Internacionalização do manifesto em inglês
