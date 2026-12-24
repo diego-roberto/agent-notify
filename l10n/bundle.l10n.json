@@ -30,5 +30,13 @@
   "Later": "Later",
   "Agent Notify - Failed to send push ({0}): {1}": "Agent Notify - Failed to send push ({0}): {1}",
   "Agent Finished Task": "Agent Finished Task",
-  "{0} ({1} parts)": "{0} ({1} parts)"
+  "{0} ({1} parts)": "{0} ({1} parts)",
+  "Agent Notify: Turned on.": "Agent Notify: Turned on.",
+  "Agent Notify: Turned off. Nothing is monitored or sent until you turn it back on.": "Agent Notify: Turned off. Nothing is monitored or sent until you turn it back on.",
+  "notify: Off": "notify: Off",
+  "Agent Notify: Turned off. Click for options.": "Agent Notify: Turned off. Click for options.",
+  "Turn off": "Turn off",
+  "Turn on": "Turn on",
+  "Stops monitoring and closes the webhook": "Stops monitoring and closes the webhook",
+  "Resumes monitoring and the webhook": "Resumes monitoring and the webhook"
 }

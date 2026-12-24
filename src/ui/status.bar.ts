@@ -32,7 +32,11 @@ export class StatusBarManager implements vscode.Disposable {
       return;
     }
 
-    if (config.topic) {
+    if (!config.enabled) {
+      this.statusBarItem.text = `$(bell-slash) ${vscode.l10n.t('notify: Off')}`;
+      this.statusBarItem.tooltip = vscode.l10n.t('Agent Notify: Turned off. Click for options.');
+      this.statusBarItem.color = undefined;
+    } else if (config.topic) {
       this.statusBarItem.text = `$(bell) notify:${config.topic}`;
       this.statusBarItem.tooltip = vscode.l10n.t(
         'Agent Notify: Connected to topic "{0}" at {1}\nClick for options.',
@@ -52,12 +56,21 @@ export class StatusBarManager implements vscode.Disposable {
   public async showMenu(): Promise<void> {
     const config = getConfig();
 
+    const toggleLabel = config.enabled
+      ? `$(bell-slash) ${vscode.l10n.t('Turn off')}`
+      : `$(bell) ${vscode.l10n.t('Turn on')}`;
     const testLabel = `$(send) ${vscode.l10n.t('Send test notification')}`;
     const topicLabel = `$(gear) ${vscode.l10n.t('Configure ntfy topic')}`;
     const clearCacheLabel = `$(trash) ${vscode.l10n.t('Clear deduplication cache')}`;
     const viewRulesLabel = `$(book) ${vscode.l10n.t('View documentation')}`;
 
     const items: vscode.QuickPickItem[] = [
+      {
+        label: toggleLabel,
+        description: config.enabled
+          ? vscode.l10n.t('Stops monitoring and closes the webhook')
+          : vscode.l10n.t('Resumes monitoring and the webhook')
+      },
       {
         label: testLabel,
         description: vscode.l10n.t('Triggers a ping to "{0}"', config.topic || vscode.l10n.t('not set'))
@@ -82,7 +95,9 @@ export class StatusBarManager implements vscode.Disposable {
 
     if (!selected) return;
 
-    if (selected.label === testLabel) {
+    if (selected.label === toggleLabel) {
+      vscode.commands.executeCommand('agentNotify.toggle');
+    } else if (selected.label === testLabel) {
       vscode.commands.executeCommand('agentNotify.testNotification');
     } else if (selected.label === topicLabel) {
       vscode.commands.executeCommand('agentNotify.setTopic');

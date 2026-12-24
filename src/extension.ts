@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { getConfig, updateTopic, onConfigChange } from './config';
+import { getConfig, updateTopic, toggleEnabled, onConfigChange } from './config';
 import { sendNtfyNotification } from './services/ntfy.service';
 import { parseDeliverySummary, parseSummaryContent } from './services/parser.service';
 import { TerminalWatcher } from './watchers/terminal.watcher';
@@ -65,6 +65,15 @@ export function activate(context: vscode.ExtensionContext) {
       );
       statusBar?.update(getConfig());
     }
+  };
+
+  const handleToggle = async () => {
+    const enabled = await toggleEnabled();
+    vscode.window.showInformationMessage(
+      enabled
+        ? vscode.l10n.t('Agent Notify: Turned on.')
+        : vscode.l10n.t('Agent Notify: Turned off. Nothing is monitored or sent until you turn it back on.')
+    );
   };
 
   const handleManualSummary = async () => {
@@ -172,6 +181,7 @@ Status: Success
   context.subscriptions.push(
     vscode.commands.registerCommand('agentNotify.testNotification', handleTest),
     vscode.commands.registerCommand('agentNotify.setTopic', handleSetTopic),
+    vscode.commands.registerCommand('agentNotify.toggle', handleToggle),
     vscode.commands.registerCommand('agentNotify.sendManualSummary', handleManualSummary),
     vscode.commands.registerCommand('agentNotify.openDocumentation', handleOpenDocs)
   );
@@ -206,6 +216,11 @@ Status: Success
 }
 
 function initWatchers(): void {
+  if (!getConfig().enabled) {
+    logInfo('Agent Notify desligado (agentNotify.enabled = false). Nada sera monitorado.');
+    return;
+  }
+
   try {
     terminalWatcher = new TerminalWatcher();
   } catch (err) {

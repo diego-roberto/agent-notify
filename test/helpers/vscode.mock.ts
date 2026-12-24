@@ -9,6 +9,12 @@ type Scope = 'global' | 'workspace';
 const settings = new Map<string, { global?: unknown; workspace?: unknown }>();
 
 export const shownMessages: string[] = [];
+export const commands = new Map<string, (...args: unknown[]) => unknown>();
+export const statusBarItem = { text: '', show: () => undefined, hide: () => undefined, dispose: () => undefined };
+
+type ConfigListener = (event: { affectsConfiguration: (section: string) => boolean }) => void;
+const configListeners = new Set<ConfigListener>();
+const noopDisposable = () => ({ dispose: () => undefined });
 
 export function setSetting(section: string, key: string, value: unknown, scope: Scope = 'global'): void {
   const id = `${section}.${key}`;
@@ -18,6 +24,8 @@ export function setSetting(section: string, key: string, value: unknown, scope: 
 export function resetVscodeMock(): void {
   settings.clear();
   shownMessages.length = 0;
+  commands.clear();
+  configListeners.clear();
 }
 
 // Same defaults the manifest registers, since VS Code returns them from `get()`
@@ -40,6 +48,10 @@ function getConfiguration(section: string) {
         globalValue: entry?.global,
         workspaceValue: entry?.workspace
       };
+    },
+    async update(key: string, value: unknown, target: Scope) {
+      setSetting(section, key, value, target);
+      configListeners.forEach((listener) => listener({ affectsConfiguration: (name) => name === section }));
     }
   };
 }
@@ -51,15 +63,38 @@ const recordMessage = (message: string) => {
 };
 
 const vscodeMock = {
-  workspace: { getConfiguration },
+  ConfigurationTarget: { Global: 'global', Workspace: 'workspace' },
+  StatusBarAlignment: {},
+  ThemeColor: class {},
+  workspace: {
+    getConfiguration,
+    createFileSystemWatcher: () => ({
+      onDidChange: noopDisposable,
+      onDidCreate: noopDisposable,
+      dispose: () => undefined
+    }),
+    onDidSaveTextDocument: noopDisposable,
+    onDidChangeConfiguration: (listener: ConfigListener) => {
+      configListeners.add(listener);
+      return { dispose: () => configListeners.delete(listener) };
+    }
+  },
   window: {
     createOutputChannel: () => ({ appendLine: () => undefined }),
+    createStatusBarItem: () => statusBarItem,
+    onDidCloseTerminal: noopDisposable,
     setStatusBarMessage: () => undefined,
     showWarningMessage: recordMessage,
     showErrorMessage: recordMessage,
     showInformationMessage: recordMessage
   },
-  commands: { executeCommand: () => undefined },
+  commands: {
+    registerCommand: (name: string, handler: (...args: unknown[]) => unknown) => {
+      commands.set(name, handler);
+      return { dispose: () => commands.delete(name) };
+    },
+    executeCommand: (name: string, ...args: unknown[]) => commands.get(name)?.(...args)
+  },
   l10n: {
     t: (message: string, ...args: unknown[]) =>
       message.replace(/\{(\d+)\}/g, (_match, index) => String(args[Number(index)]))

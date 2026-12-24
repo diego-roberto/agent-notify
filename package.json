@@ -21,6 +21,7 @@
       "supported": "limited",
       "description": "%capabilities.untrustedWorkspaces.description%",
       "restrictedConfigurations": [
+        "agentNotify.enabled",
         "agentNotify.serverUrl",
         "agentNotify.topic",
         "agentNotify.authToken",
@@ -61,6 +62,11 @@
     "configuration": {
       "title": "Agent Notify",
       "properties": {
+        "agentNotify.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.enabled.description%"
+        },
         "agentNotify.serverUrl": {
           "type": "string",
           "default": "https://ntfy.sh",
@@ -147,6 +153,10 @@
       {
         "command": "agentNotify.setTopic",
         "title": "%command.setTopic%"
+      },
+      {
+        "command": "agentNotify.toggle",
+        "title": "%command.toggle%"
       },
       {
         "command": "agentNotify.sendManualSummary",

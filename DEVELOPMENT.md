@@ -106,6 +106,7 @@ agent-notify/
 ├── test/
 │   ├── helpers/vscode.mock.ts   # Substituto do módulo vscode para rodar fora da IDE
 │   ├── config.test.ts           # Configurações, Workspace Trust e traduções
+│   ├── extension.test.ts        # Ligar e desligar a extensão ativada
 │   ├── ntfy.test.ts             # Testes de codificação RFC 2047 e quebra por parágrafos
 │   ├── parser.test.ts           # Testes do parser de resumos e de respostas do chat
 │   └── webhook.test.ts          # Servidor webhook de ponta a ponta, com ntfy simulado

@@ -30,5 +30,13 @@
   "Later": "Mais tarde",
   "Agent Notify - Failed to send push ({0}): {1}": "Agent Notify - Falha ao disparar ({0}): {1}",
   "Agent Finished Task": "Agente Finalizou Demanda",
-  "{0} ({1} parts)": "{0} ({1} partes)"
+  "{0} ({1} parts)": "{0} ({1} partes)",
+  "Agent Notify: Turned on.": "Agent Notify: Ligado.",
+  "Agent Notify: Turned off. Nothing is monitored or sent until you turn it back on.": "Agent Notify: Desligado. Nada será monitorado nem enviado até você ligar de novo.",
+  "notify: Off": "notify: Desligado",
+  "Agent Notify: Turned off. Click for options.": "Agent Notify: Desligado. Clique para opções.",
+  "Turn off": "Desligar",
+  "Turn on": "Ligar",
+  "Stops monitoring and closes the webhook": "Para o monitoramento e fecha o webhook",
+  "Resumes monitoring and the webhook": "Retoma o monitoramento e o webhook"
 }

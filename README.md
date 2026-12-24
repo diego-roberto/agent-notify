@@ -90,6 +90,7 @@ Status: [Sucesso | Requer Atencao | Bloqueado]
 | **`Agent Notify: Configurar Tópico ntfy`** | Define o tópico ntfy nas configurações do usuário. Aceita o nome ou a URL completa do tópico. |
 | **`Agent Notify: Enviar notificação de teste`** | Dispara um ping de teste para validar a conexão com o celular. |
 | **`Agent Notify: Enviar resumo da seleção atual`** | Envia manualmente o texto selecionado no editor. |
+| **`Agent Notify: Ligar/Desligar`** | Liga ou desliga a extensão sem precisar desinstalar. Também está no menu da barra de status. |
 | **`Agent Notify: Documentação e Guia de Uso`** | Abre o guia de uso em uma aba do editor. |
 
 ---
@@ -106,6 +107,7 @@ Para acompanhar os eventos em tempo real, abra o painel inferior da IDE, acesse 
 
 | Configuração | Padrão | Descrição |
 | :--- | :--- | :--- |
+| `agentNotify.enabled` | `true` | Liga ou desliga a extensão. Desligada, não monitora nem envia nada sozinha, e o webhook fica fechado. |
 | `agentNotify.serverUrl` | `"https://ntfy.sh"` | URL base do servidor ntfy (público ou auto-hospedado). |
 | `agentNotify.topic` | `""` | Nome do tópico no ntfy. |
 | `agentNotify.authToken` | `""` | Token Bearer para servidores ntfy com autenticação. Só pode ser definido nas configurações do usuário. |
@@ -206,12 +208,15 @@ Accepted fields: `message` (or `text`), `title`, `priority`, `tags` (array), `cl
 
 With several IDE windows open, only the first one takes the webhook port and serves them all. If you close it, reload another window to bring the webhook back.
 
+To pause the extension without uninstalling it, run **`Agent Notify: Turn On/Off`** or use the status bar menu.
+
 ---
 
 ### Settings (`settings.json`)
 
 | Setting | Default | Description |
 | :--- | :--- | :--- |
+| `agentNotify.enabled` | `true` | Turns the extension on or off. While off, it monitors and sends nothing on its own, and the webhook is closed. |
 | `agentNotify.serverUrl` | `"https://ntfy.sh"` | Base URL of the ntfy server (public or self-hosted). |
 | `agentNotify.topic` | `""` | ntfy topic name. |
 | `agentNotify.authToken` | `""` | Bearer token for ntfy servers with authentication. User settings only. |

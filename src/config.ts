@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 export type NtfyPriority = 'min' | 'low' | 'default' | 'high' | 'urgent';
 
 export interface AgentNtfyConfig {
+  enabled: boolean;
   serverUrl: string;
   topic: string;
   authToken: string;
@@ -88,6 +89,7 @@ function readSetting<T>(key: string, fallback: T): T {
  * Reads and normalizes the current configuration from VS Code / IDE settings.
  */
 export function getConfig(): AgentNtfyConfig {
+  const enabled = readSetting('enabled', true);
   const { serverUrl, topic } = normalizeServerAndTopic(
     readSetting('serverUrl', 'https://ntfy.sh'),
     readSetting('topic', '')
@@ -110,6 +112,7 @@ export function getConfig(): AgentNtfyConfig {
   const showStatusBarItem = readSetting('showStatusBarItem', true);
 
   return {
+    enabled,
     serverUrl,
     topic,
     authToken,
@@ -145,6 +148,21 @@ export async function updateTopic(newTopic: string, global = true): Promise<void
 
   topicClean = topicClean.replace(/[\[\]]/g, '').trim();
   await config.update('topic', topicClean, target);
+}
+
+/**
+ * Turns the extension on or off and returns the new state. Writes to the workspace only when the
+ * workspace already overrides the setting, otherwise the change would have no effect there.
+ */
+export async function toggleEnabled(): Promise<boolean> {
+  const config = vscode.workspace.getConfiguration(CONFIG_SECTION);
+  const enabled = !getConfig().enabled;
+  const target =
+    config.inspect<boolean>('enabled')?.workspaceValue !== undefined
+      ? vscode.ConfigurationTarget.Workspace
+      : vscode.ConfigurationTarget.Global;
+  await config.update('enabled', enabled, target);
+  return enabled;
 }
 
 /**
